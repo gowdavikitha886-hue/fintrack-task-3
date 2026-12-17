@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Reports{% endblock %}
+{% block page_title %}Monthly Reports{% endblock %}
+{% block page_subtitle %}Review spending patterns and download monthly CSV reports{% endblock %}
+
+{% block content %}
+
+<!-- Month / year selector -->
+<section class="glass-card report-controls">
+    <form method="GET" action="{{ url_for('reports') }}" class="report-select-form">
+        <div class="control-field">
+            <label class="field-label"><i data-lucide="calendar-days"></i> Month</label>
+            <select name="month" class="field-input" onchange="this.form.submit()">
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>{{ ["January","February","March","April","May","June","July","August","September","October","November","December"][m-1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="control-field">
+            <label class="field-label"><i data-lucide="calendar-range"></i> Year</label>
+            <select name="year" class="field-input" onchange="this.form.submit()">
+                {% for y in range(current_year - 2, current_year + 2) %}
+                <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i data-lucide="refresh-cw"></i> Generate Report</button>
+        <a href="{{ url_for('export_month', year=selected_year, month=selected_month) }}" class="btn btn-outline">
+            <i data-lucide="file-down"></i> Download CSV
+        </a>
+    </form>
+    <div class="report-period-pill"><i data-lucide="calendar-check-2"></i> {{ report.month_name }}</div>
+</section>
+
+<!-- Report stat cards -->
+<section class="mini-stats four-col">
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-purple"><i data-lucide="indian-rupee"></i></span>
+        <div><p>Monthly Total</p><h3>₹{{ "{:,.2f}".format(report.detail.total) }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-blue"><i data-lucide="receipt"></i></span>
+        <div><p>Transactions</p><h3>{{ report.detail.count }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-cyan"><i data-lucide="calendar-days"></i></span>
+        <div><p>Avg. Daily Spending</p><h3>₹{{ "{:,.2f}".format(report.detail.average_daily) }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-amber"><i data-lucide="flame"></i></span>
+        <div><p>Highest Spending Day</p><h3 class="mini-text">{{ report.detail.highest_day or '—' }}</h3>
+            <small class="mini-sub">{{ "₹{:,.2f}".format(report.detail.highest_day_amount) if report.detail.highest_day else 'No data' }}</small>
+        </div>
+    </div>
+</section>
+
+<!-- Charts -->
+<section class="charts-grid">
+    <div class="glass-card chart-card chart-card-wide">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="calendar-range"></i> Daily Spending</h3>
+                <p>Spending across the days of {{ report.month_name }}</p>
+            </div>
+            <span class="pill pill-blue">{{ report.detail.active_days }} active days</span>
+        </div>
+        <div class="chart-container"><canvas id="dailyChart"></canvas></div>
+    </div>
+
+    <div class="glass-card chart-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="bar-chart-3"></i> Monthly Comparison</h3>
+                <p>Last 6 months trend</p>
+            </div>
+        </div>
+        <div class="chart-container"><canvas id="comparisonChart"></canvas></div>
+    </div>
+</section>
+
+<!-- Category + payment breakdown + transactions -->
+<section class="report-bottom-grid">
+    <div class="glass-card table-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="chart-pie"></i> Category Breakdown</h3>
+                <p>Where this month's money went</p>
+            </div>
+        </div>
+        {% if report.detail.categories %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Category</th><th>Count</th><th>Total</th><th>Share</th></tr></thead>
+                <tbody>
+                    {% for c in report.detail.categories %}
+                    <tr>
+                        <td><div class="cell-title"><span class="cat-icon" style="--cat-color: {{ c.color }}">{{ c.icon }}</span><strong>{{ c.category }}</strong></div></td>
+                        <td>{{ c.count }}</td>
+                        <td class="amount-cell">₹{{ "{:,.2f}".format(c.total) }}</td>
+                        <td>{{ c.percentage }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state small"><p>No expenses recorded for this month.</p></div>
+        {% endif %}
+    </div>
+
+    <div class="glass-card table-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="credit-card"></i> Payment Methods</h3>
+                <p>Totals by payment type</p>
+            </div>
+        </div>
+        {% if report.payment_breakdown %}
+        <div class="payment-list">
+            {% for method, total in report.payment_breakdown.items() %}
+            <div class="payment-item">
+                <span class="cat-icon" style="--cat-color: #3b82f6"><i data-lucide="wallet" width="16"></i></span>
+                <div><strong>{{ method }}</strong><small>{{ report.detail.count }} transactions combined</small></div>
+                <strong class="amount-cell">₹{{ "{:,.2f}".format(total) }}</strong>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state small"><p>No payment data for this month.</p></div>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const dailyLabels = {{ report.daily_labels|tojson }};
+        const dailyValues = {{ report.daily_values|tojson }};
+        const comp = {{ report.comparison|tojson }};
+
+        registerChart(new Chart(document.getElementById("dailyChart"), {
+            type: "bar",
+            data: {
+                labels: dailyLabels.length ? dailyLabels : ["No data"],
+                datasets: [{
+                    label: "Spending (₹)",
+                    data: dailyValues.length ? dailyValues : [0],
+                    backgroundColor: "rgba(139,92,246,0.75)",
+                    hoverBackgroundColor: "#8b5cf6",
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: chartOptions("₹")
+        }));
+
+        registerChart(new Chart(document.getElementById("comparisonChart"), {
+            type: "line",
+            data: {
+                labels: comp.map(x => x.label),
+                datasets: [{
+                    label: "Monthly Total (₹)",
+                    data: comp.map(x => x.total),
+                    borderColor: "#22d3ee",
+                    backgroundColor: "rgba(34,211,238,0.12)",
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.35,
+                    pointBackgroundColor: "#8b5cf6",
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: chartOptions("₹")
+        }));
+    });
+</script>
+{% endblock %}

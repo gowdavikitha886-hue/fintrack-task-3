@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back — here's your financial snapshot{% endblock %}
+
+{% block content %}
+
+<!-- ============ BUDGET STRIP ============ -->
+<section class="glass-card budget-strip">
+    <div class="budget-strip-head">
+        <div class="budget-strip-title">
+            <span class="icon-chip chip-purple"><i data-lucide="target"></i></span>
+            <div>
+                <h3>Monthly Budget Overview</h3>
+                <p>Track how much of your budget you've used this month</p>
+            </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="openBudgetModal()">
+            <i data-lucide="settings-2"></i> Edit Budget
+        </button>
+    </div>
+    <div class="budget-bar-row">
+        <div class="budget-bar">
+            <div class="budget-bar-fill {% if stats.budget_used > 100 %}over{% endif %}" style="width: {{ [stats.budget_used, 100]|min }}%"></div>
+        </div>
+        <strong class="budget-percent">{{ stats.budget_used|round(1) }}%</strong>
+    </div>
+    <div class="budget-meta">
+        <span>Spent <strong class="text-gradient">₹{{ "{:,.2f}".format(stats.month_total) }}</strong></span>
+        <span>Budget <strong>₹{{ "{:,.2f}".format(stats.budget) }}</strong></span>
+    </div>
+    {% if stats.budget_used > 100 %}
+    <div class="alert alert-danger"><i data-lucide="triangle-alert"></i> You have exceeded your monthly budget by ₹{{ "{:,.2f}".format(stats.month_total - stats.budget) }}. Consider reviewing your spending.</div>
+    {% elif stats.budget_used >= 80 %}
+    <div class="alert alert-warning"><i data-lucide="alert-circle"></i> Spending alert: you've used over 80% of this month's budget.</div>
+    {% endif %}
+</section>
+
+<!-- ============ SUMMARY CARDS ============ -->
+<section class="stats-grid">
+    <div class="glass-card stat-card" data-animate>
+        <div class="stat-icon gradient-purple"><i data-lucide="indian-rupee"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Total Expenses</p>
+            <h2 class="stat-value counter" data-target="{{ stats.total }}">₹0</h2>
+            <span class="stat-hint"><i data-lucide="arrow-up-right"></i> All recorded spending</span>
+        </div>
+        <span class="stat-glow glow-purple"></span>
+    </div>
+
+    <div class="glass-card stat-card" data-animate>
+        <div class="stat-icon gradient-blue"><i data-lucide="calendar-day"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Today's Expenses</p>
+            <h2 class="stat-value counter" data-target="{{ stats.today_total }}">₹0</h2>
+            <span class="stat-hint"><i data-lucide="clock-3"></i> Spent today</span>
+        </div>
+        <span class="stat-glow glow-blue"></span>
+    </div>
+
+    <div class="glass-card stat-card" data-animate>
+        <div class="stat-icon gradient-cyan"><i data-lucide="calendar-month"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">This Month's Expenses</p>
+            <h2 class="stat-value counter" data-target="{{ stats.month_total }}">₹0</h2>
+            <span class="stat-hint"><i data-lucide="trending-up"></i> Current month total</span>
+        </div>
+        <span class="stat-glow glow-cyan"></span>
+    </div>
+
+    <div class="glass-card stat-card" data-animate>
+        <div class="stat-icon gradient-pink"><i data-lucide="receipt"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Total Transactions</p>
+            <h2 class="stat-value counter counter-int" data-target="{{ stats.transaction_count }}">0</h2>
+            <span class="stat-hint"><i data-lucide="layers-3"></i> Records in CSV</span>
+        </div>
+        <span class="stat-glow glow-pink"></span>
+    </div>
+
+    <div class="glass-card stat-card" data-animate>
+        <div class="stat-icon gradient-amber"><i data-lucide="crown"></i></div>
+        <div class="stat-body">
+            <p class="stat-label">Highest Expense Category</p>
+            {% if stats.highest_category %}
+            <h2 class="stat-value stat-value-text">{{ stats.highest_category.icon }} {{ stats.highest_category.category }}</h2>
+            <span class="stat-hint"><i data-lucide="chart-no-axes-column-increasing"></i> ₹{{ "{:,.2f}".format(stats.highest_category.total) }} spent</span>
+            {% else %}
+            <h2 class="stat-value stat-value-text">—</h2>
+            <span class="stat-hint">No data yet</span>
+            {% endif %}
+        </div>
+        <span class="stat-glow glow-amber"></span>
+    </div>
+</section>
+
+<!-- ============ CHARTS ============ -->
+<section class="charts-grid">
+    <div class="glass-card chart-card chart-card-wide">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="chart-line"></i> Monthly Spending Trend</h3>
+                <p>Last 6 months of expenses</p>
+            </div>
+            <span class="pill pill-purple">{{ stats.transaction_count }} records</span>
+        </div>
+        <div class="chart-container"><canvas id="monthlyTrendChart"></canvas></div>
+    </div>
+
+    <div class="glass-card chart-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="chart-pie"></i> Category Breakdown</h3>
+                <p>Where your money goes</p>
+            </div>
+        </div>
+        <div class="chart-container chart-container-pie"><canvas id="categoryPieChart"></canvas></div>
+    </div>
+</section>
+
+<!-- ============ RECENT TRANSACTIONS + QUICK PANEL ============ -->
+<section class="bottom-grid">
+    <div class="glass-card table-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="clock-3"></i> Recent Transactions</h3>
+                <p>Your latest recorded expenses</p>
+            </div>
+            <a href="{{ url_for('all_expenses') }}" class="btn btn-ghost btn-sm">View All <i data-lucide="arrow-right"></i></a>
+        </div>
+
+        {% if stats.recent %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th><th>Category</th><th>Amount</th><th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in stats.recent %}
+                    <tr>
+                        <td>
+                            <div class="cell-title">
+                                <span class="cat-icon" style="--cat-color: {{ e.color }}">{{ e.icon }}</span>
+                                <div><strong>{{ e.title }}</strong><small>{{ e.payment_method }}</small></div>
+                            </div>
+                        </td>
+                        <td><span class="cat-badge" style="--cat-color: {{ e.color }}">{{ e.category }}</span></td>
+                        <td class="amount-cell">₹{{ "{:,.2f}".format(e.amount_value) }}</td>
+                        <td class="muted-cell">{{ e.date }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-illustration"><i data-lucide="receipt-text"></i></div>
+            <h4>No transactions yet</h4>
+            <p>Start by adding your first expense to see it here.</p>
+            <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Expense</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="glass-card quick-panel">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="zap"></i> Quick Actions</h3>
+                <p>Frequently used tools</p>
+            </div>
+        </div>
+        <div class="quick-actions">
+            <a href="{{ url_for('add_expense') }}" class="quick-action">
+                <span class="qa-icon gradient-purple"><i data-lucide="plus-circle"></i></span>
+                <span><strong>Add Expense</strong><small>Record a new transaction</small></span>
+                <i data-lucide="chevron-right"></i>
+            </a>
+            <a href="{{ url_for('filter_expenses') }}" class="quick-action">
+                <span class="qa-icon gradient-blue"><i data-lucide="filter"></i></span>
+                <span><strong>Filter Expenses</strong><small>Search &amp; narrow results</small></span>
+                <i data-lucide="chevron-right"></i>
+            </a>
+            <a href="{{ url_for('reports') }}" class="quick-action">
+                <span class="qa-icon gradient-cyan"><i data-lucide="file-down"></i></span>
+                <span><strong>Monthly Report</strong><small>Analyze &amp; download CSV</small></span>
+                <i data-lucide="chevron-right"></i>
+            </a>
+            <a href="{{ url_for('export_all') }}" class="quick-action">
+                <span class="qa-icon gradient-pink"><i data-lucide="database-download"></i></span>
+                <span><strong>Export All Data</strong><small>Download expenses.csv</small></span>
+                <i data-lucide="chevron-right"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Budget modal (shared, POSTs to /budget) -->
+<div class="modal-backdrop" id="budgetModal" onclick="closeBudgetModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-head">
+            <h3><i data-lucide="target"></i> Set Monthly Budget</h3>
+            <button onclick="closeBudgetModal()" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <form action="{{ url_for('update_budget') }}" method="POST">
+            <label class="field-label" for="monthly_budget">Budget Amount (₹)</label>
+            <input class="field-input" type="number" id="monthly_budget" name="monthly_budget"
+                   value="{{ stats.budget }}" min="1" step="0.01" required>
+            <p class="field-help">Spending alerts appear when you cross 80% of this amount.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeBudgetModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> Save Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const trendData = {{ stats.trend|tojson }};
+        const catData = {{ stats.category_summary|tojson }};
+
+        // Animated counters on dashboard cards.
+        animateCounters();
+
+        // Monthly trend line chart.
+        registerChart(new Chart(document.getElementById("monthlyTrendChart"), {
+            type: "line",
+            data: {
+                labels: trendData.map(x => x.label),
+                datasets: [{
+                    label: "Spending (₹)",
+                    data: trendData.map(x => x.total),
+                    borderColor: "#8b5cf6",
+                    backgroundColor: "rgba(139,92,246,0.15)",
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: "#22d3ee",
+                    pointBorderColor: "#fff",
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: chartOptions("₹")
+        }));
+
+        // Category pie / doughnut chart.
+        registerChart(new Chart(document.getElementById("categoryPieChart"), {
+            type: "doughnut",
+            data: {
+                labels: catData.length ? catData.map(x => x.category) : ["No data"],
+                datasets: [{
+                    data: catData.length ? catData.map(x => x.total) : [1],
+                    backgroundColor: catData.length ? catData.map(x => x.color) : ["#334155"],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "68%",
+                plugins: {
+                    legend: { position: "bottom", labels: legendLabelConfig() },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => " ₹" + Number(ctx.raw).toLocaleString("en-IN", {minimumFractionDigits: 2})
+                        }
+                    }
+                }
+            }
+        }));
+    });
+</script>
+{% endblock %}

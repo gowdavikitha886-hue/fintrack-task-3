@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Category Analysis{% endblock %}
+{% block page_title %}Category Analysis{% endblock %}
+{% block page_subtitle %}Understand spending patterns across categories{% endblock %}
+
+{% block content %}
+
+<!-- Highlight cards -->
+<section class="mini-stats four-col">
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-purple"><i data-lucide="indian-rupee"></i></span>
+        <div><p>Total Spending</p><h3>₹{{ "{:,.2f}".format(data.total) }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-blue"><i data-lucide="grid-2x2"></i></span>
+        <div><p>Categories Used</p><h3>{{ data.category_count }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-amber"><i data-lucide="arrow-up-circle"></i></span>
+        <div><p>Highest Spending</p><h3 class="mini-text">{{ data.highest.icon if data.highest else '—' }} {{ data.highest.category if data.highest else '—' }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-cyan"><i data-lucide="arrow-down-circle"></i></span>
+        <div><p>Lowest Spending</p><h3 class="mini-text">{{ data.lowest.icon if data.lowest else '—' }} {{ data.lowest.category if data.lowest else '—' }}</h3></div>
+    </div>
+</section>
+
+<!-- Charts -->
+<section class="charts-grid analytics-charts">
+    <div class="glass-card chart-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="chart-pie"></i> Spending Distribution</h3>
+                <p>Percentage of total by category</p>
+            </div>
+        </div>
+        <div class="chart-container chart-container-pie"><canvas id="catPieChart"></canvas></div>
+    </div>
+
+    <div class="glass-card chart-card chart-card-wide">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="chart-no-axes-column"></i> Category Comparison</h3>
+                <p>Total spent per category (₹)</p>
+            </div>
+        </div>
+        <div class="chart-container"><canvas id="catBarChart"></canvas></div>
+    </div>
+</section>
+
+<!-- Summary table -->
+<section class="glass-card table-card">
+    <div class="card-head">
+        <div>
+            <h3><i data-lucide="table-2"></i> Category Summary</h3>
+            <p>Computed with Python dictionaries and collections</p>
+        </div>
+    </div>
+
+    {% if data.summary %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Category</th><th>Transactions</th><th>Total Spent</th>
+                    <th>Average</th><th>Share</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in data.summary %}
+                <tr>
+                    <td>
+                        <div class="cell-title">
+                            <span class="cat-icon" style="--cat-color: {{ c.color }}">{{ c.icon }}</span>
+                            <strong>{{ c.category }}</strong>
+                        </div>
+                    </td>
+                    <td><span class="count-pill">{{ c.count }}</span></td>
+                    <td class="amount-cell">₹{{ "{:,.2f}".format(c.total) }}</td>
+                    <td>₹{{ "{:,.2f}".format(c.average) }}</td>
+                    <td>
+                        <div class="share-cell">
+                            <div class="mini-bar"><div class="mini-bar-fill" style="width: {{ c.percentage }}%; background: {{ c.color }}"></div></div>
+                            <span>{{ c.percentage }}%</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><strong>Grand Total</strong></td>
+                    <td class="amount-cell"><strong>{{ data.transaction_count }}</strong></td>
+                    <td class="amount-cell"><strong>₹{{ "{:,.2f}".format(data.total) }}</strong></td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-illustration"><i data-lucide="chart-no-axes-combined"></i></div>
+        <h4>Nothing to analyse yet</h4>
+        <p>Add a few expenses and category insights will appear here automatically.</p>
+        <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Expense</a>
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const labels = {{ data.chart_labels|tojson }};
+        const values = {{ data.chart_values|tojson }};
+        const colors = {{ data.chart_colors|tojson }};
+
+        registerChart(new Chart(document.getElementById("catPieChart"), {
+            type: "pie",
+            data: {
+                labels: labels.length ? labels : ["No data"],
+                datasets: [{
+                    data: values.length ? values : [1],
+                    backgroundColor: colors.length ? colors : ["#334155"],
+                    borderWidth: 2,
+                    borderColor: "rgba(0,0,0,0.15)",
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: "bottom", labels: legendLabelConfig() },
+                    tooltip: { callbacks: { label: ctx => " ₹" + Number(ctx.raw).toLocaleString("en-IN", {minimumFractionDigits: 2}) } }
+                }
+            }
+        }));
+
+        registerChart(new Chart(document.getElementById("catBarChart"), {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Total Spent (₹)",
+                    data: values,
+                    backgroundColor: colors,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barThickness: 32
+                }]
+            },
+            options: chartOptions("₹")
+        }));
+    });
+</script>
+{% endblock %}

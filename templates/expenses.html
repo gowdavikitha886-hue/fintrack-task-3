@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}All Expenses{% endblock %}
+{% block page_title %}All Expenses{% endblock %}
+{% block page_subtitle %}Manage, search and organise every transaction{% endblock %}
+
+{% block content %}
+
+<!-- Summary strip -->
+<section class="mini-stats">
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-purple"><i data-lucide="layers-3"></i></span>
+        <div><p>Total Transactions</p><h3>{{ total_count }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-blue"><i data-lucide="indian-rupee"></i></span>
+        <div><p>Shown Amount Total</p><h3>₹{{ "{:,.2f}".format(grand_total) }}</h3></div>
+    </div>
+    <div class="glass-card mini-stat">
+        <span class="mini-icon gradient-cyan"><i data-lucide="database"></i></span>
+        <div><p>Storage</p><h3 class="mini-text">expenses.csv</h3></div>
+    </div>
+</section>
+
+<section class="glass-card table-card full-table-card">
+    <div class="card-head table-toolbar">
+        <div>
+            <h3><i data-lucide="receipt-text"></i> Transaction Ledger</h3>
+            <p>Showing {{ total_count }} expense{{ '' if total_count == 1 else 's' }}</p>
+        </div>
+        <div class="toolbar-actions">
+            <form method="GET" action="{{ url_for('all_expenses') }}" class="search-form">
+                <input type="hidden" name="sort" value="{{ sort }}">
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input type="text" name="search" value="{{ search }}" placeholder="Search by title, category...">
+                    {% if search %}<a href="{{ url_for('all_expenses', sort=sort) }}" class="search-clear" title="Clear search"><i data-lucide="x"></i></a>{% endif %}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            </form>
+            <form method="GET" action="{{ url_for('all_expenses') }}" class="sort-form">
+                <input type="hidden" name="search" value="{{ search }}">
+                <select name="sort" class="field-input sort-select" onchange="this.form.submit()" aria-label="Sort expenses">
+                    <option value="date_desc" {% if sort == 'date_desc' %}selected{% endif %}>Newest first</option>
+                    <option value="date_asc" {% if sort == 'date_asc' %}selected{% endif %}>Oldest first</option>
+                    <option value="amount_desc" {% if sort == 'amount_desc' %}selected{% endif %}>Amount: high to low</option>
+                    <option value="amount_asc" {% if sort == 'amount_asc' %}selected{% endif %}>Amount: low to high</option>
+                    <option value="title_asc" {% if sort == 'title_asc' %}selected{% endif %}>Title: A to Z</option>
+                </select>
+            </form>
+            <a href="{{ url_for('export_all') }}" class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export</a>
+        </div>
+    </div>
+
+    {% if expenses %}
+    <div class="table-responsive">
+        <table class="data-table data-table-full">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Expense Title</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Payment</th>
+                    <th>Description</th>
+                    <th class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in expenses %}
+                <tr>
+                    <td class="id-cell">{{ e.expense_id }}</td>
+                    <td>
+                        <div class="cell-title">
+                            <span class="cat-icon" style="--cat-color: {{ e.color }}">{{ e.icon }}</span>
+                            <strong>{{ e.title }}</strong>
+                        </div>
+                    </td>
+                    <td><span class="cat-badge" style="--cat-color: {{ e.color }}">{{ e.category }}</span></td>
+                    <td class="amount-cell">₹{{ "{:,.2f}".format(e.amount_value) }}</td>
+                    <td class="muted-cell">{{ e.date }}</td>
+                    <td><span class="method-badge">{{ e.payment_method }}</span></td>
+                    <td class="desc-cell">{{ e.description if e.description else '—' }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <button class="action-btn" onclick="copyExpense('{{ e.expense_id }}')" title="Copy details" aria-label="Copy expense details"><i data-lucide="copy"></i></button>
+                            <a href="{{ url_for('edit_expense', expense_id=e.expense_id) }}" class="action-btn" title="Edit" aria-label="Edit expense"><i data-lucide="pencil"></i></a>
+                            <button class="action-btn action-danger" onclick="confirmDelete('{{ e.expense_id }}', '{{ e.title }}')" title="Delete" aria-label="Delete expense"><i data-lucide="trash-2"></i></button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3"><strong>Total ({{ total_count }} records)</strong></td>
+                    <td class="amount-cell"><strong>₹{{ "{:,.2f}".format(grand_total) }}</strong></td>
+                    <td colspan="4"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-illustration"><i data-lucide="folder-search"></i></div>
+        <h4>{{ "No matching expenses" if search else "Your ledger is empty" }}</h4>
+        <p>{{ "Try a different search term." if search else "Add your first expense to start tracking spending." }}</p>
+        <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Expense</a>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Delete confirmation dialog -->
+<div class="modal-backdrop" id="deleteModal" onclick="cancelDelete(event)">
+    <div class="modal modal-danger" onclick="event.stopPropagation()">
+        <div class="delete-icon"><i data-lucide="trash-2"></i></div>
+        <h3>Delete this expense?</h3>
+        <p id="deleteMessage">This action cannot be undone. The record will be permanently removed from expenses.csv.</p>
+        <form id="deleteForm" method="POST">
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+                <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Delete Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set up the confirmation dialog before any delete is attempted.
+    function confirmDelete(id, title) {
+        document.getElementById("deleteMessage").textContent =
+            'You are about to delete "' + title + '" (' + id + '). This cannot be undone.';
+        document.getElementById("deleteForm").action = "{{ url_for('delete_expense', expense_id='__ID__') }}".replace("__ID__", id);
+        document.getElementById("deleteModal").classList.add("show");
+    }
+    function closeDeleteModal() { document.getElementById("deleteModal").classList.remove("show"); }
+    function cancelDelete(e) { if (e.target.id === "deleteModal") closeDeleteModal(); }
+</script>
+{% endblock %}

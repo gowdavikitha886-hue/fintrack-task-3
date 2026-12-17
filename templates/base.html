@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Expense Tracker{% endblock %} | FinTrack</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- Animated background orbs -->
+<div class="bg-orbs" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+</div>
+
+<!-- Mobile sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<div class="app-shell">
+
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-mark"><i data-lucide="wallet"></i></div>
+            <div class="brand-text">
+                <strong>FinTrack</strong>
+                <span>Expense Manager</span>
+            </div>
+            <button class="sidebar-close" onclick="toggleSidebar()" aria-label="Close menu">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <p class="nav-label">MENU</p>
+
+            <a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('add_expense') }}" class="nav-link {% if active_page == 'add' %}active{% endif %}">
+                <i data-lucide="circle-plus"></i><span>Add Expense</span>
+            </a>
+            <a href="{{ url_for('all_expenses') }}" class="nav-link {% if active_page == 'expenses' %}active{% endif %}">
+                <i data-lucide="receipt-text"></i><span>All Expenses</span>
+            </a>
+            <a href="{{ url_for('filter_expenses') }}" class="nav-link {% if active_page == 'filter' %}active{% endif %}">
+                <i data-lucide="sliders-horizontal"></i><span>Filter Expenses</span>
+            </a>
+
+            <p class="nav-label nav-label-spaced">INSIGHTS</p>
+
+            <a href="{{ url_for('analytics_page') }}" class="nav-link {% if active_page == 'analytics' %}active{% endif %}">
+                <i data-lucide="chart-pie"></i><span>Category Analysis</span>
+            </a>
+            <a href="{{ url_for('reports') }}" class="nav-link {% if active_page == 'reports' %}active{% endif %}">
+                <i data-lucide="calendar-range"></i><span>Monthly Reports</span>
+            </a>
+            <a href="{{ url_for('about') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}">
+                <i data-lucide="info"></i><span>About Project</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="storage-badge">
+                <i data-lucide="database"></i>
+                <div>
+                    <strong>CSV Storage</strong>
+                    <span>Local &amp; persistent</span>
+                </div>
+                <span class="status-dot"></span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <div class="main-wrap">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Open menu">
+                <i data-lucide="menu"></i>
+            </button>
+
+            <div class="topbar-title">
+                <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                <p>{% block page_subtitle %}Your financial overview at a glance{% endblock %}</p>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle light and dark mode">
+                    <i data-lucide="sun" class="icon-sun"></i>
+                    <i data-lucide="moon" class="icon-moon"></i>
+                </button>
+                <a href="{{ url_for('export_all') }}" class="icon-btn" title="Export all expenses" aria-label="Export all expenses">
+                    <i data-lucide="download"></i>
+                </a>
+                <a href="{{ url_for('add_expense') }}" class="btn btn-primary quick-add">
+                    <i data-lucide="plus"></i><span>Quick Add</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Page content -->
+        <main class="content">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="footer">
+            <span>© {{ current_year }} FinTrack · Personal Expense Tracker with CSV</span>
+            <span>Built with Python, Flask &amp; the csv module</span>
+        </footer>
+    </div>
+</div>
+
+<!-- ===================== TOAST NOTIFICATIONS ===================== -->
+<div class="toast-stack" id="toastStack">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="toast toast-{{ category }}" data-toast>
+                <div class="toast-icon">
+                    {% if category == 'success' %}<i data-lucide="check-circle-2"></i>
+                    {% elif category == 'error' %}<i data-lucide="circle-alert"></i>
+                    {% else %}<i data-lucide="info"></i>{% endif %}
+                </div>
+                <span>{{ message }}</span>
+                <button onclick="this.parentElement.remove()" aria-label="Dismiss"><i data-lucide="x"></i></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

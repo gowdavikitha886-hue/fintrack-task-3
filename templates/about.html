@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}About Project{% endblock %}
+{% block page_title %}About Project{% endblock %}
+{% block page_subtitle %}Learn how this application works behind the scenes{% endblock %}
+
+{% block content %}
+
+<section class="glass-card about-hero">
+    <div class="about-brand">
+        <div class="brand-mark large"><i data-lucide="wallet"></i></div>
+        <div>
+            <h2>Personal Expense Tracker <span class="text-gradient">with CSV</span></h2>
+            <p>A full-featured, beginner-friendly finance dashboard built with Python &amp; Flask.</p>
+        </div>
+    </div>
+    <div class="about-tags">
+        <span class="pill pill-purple">Python</span>
+        <span class="pill pill-blue">Flask</span>
+        <span class="pill pill-cyan">CSV Module</span>
+        <span class="pill pill-pink">Chart.js</span>
+    </div>
+</section>
+
+<section class="about-grid">
+    <div class="glass-card about-card">
+        <span class="mini-icon gradient-purple"><i data-lucide="target"></i></span>
+        <h3>Project Objectives</h3>
+        <p>Help users record, organise, filter and analyse daily expenses while keeping full control of their data in a simple, human-readable CSV file — no database required.</p>
+    </div>
+
+    <div class="glass-card about-card">
+        <span class="mini-icon gradient-blue"><i data-lucide="database"></i></span>
+        <h3>CSV-First Storage</h3>
+        <p>All expense records live in <code>expenses.csv</code>. New rows use <code>csv.writer</code>/<code>DictWriter</code>; reads use <code>csv.DictReader</code>. The file is created automatically and survives application restarts.</p>
+    </div>
+
+    <div class="glass-card about-card">
+        <span class="mini-icon gradient-cyan"><i data-lucide="shield-check"></i></span>
+        <h3>Safe &amp; Validated</h3>
+        <p>Every form submission is validated in Python before touching the file. Positive amounts, real dates, approved categories and valid IDs keep the CSV clean and corruption-free.</p>
+    </div>
+
+    <div class="glass-card about-card">
+        <span class="mini-icon gradient-pink"><i data-lucide="palette"></i></span>
+        <h3>Modern Interface</h3>
+        <p>A premium dark-navy and purple glassmorphism dashboard with light/dark mode, animated statistics, interactive charts, toasts and a fully responsive layout.</p>
+    </div>
+</section>
+
+<section class="glass-card about-detail">
+    <div class="card-head">
+        <div>
+            <h3><i data-lucide="layers-3"></i> Architecture &amp; Python Concepts</h3>
+            <p>Modular, beginner-friendly code</p>
+        </div>
+    </div>
+    <div class="about-detail-grid">
+        <div>
+            <h4><i data-lucide="file-code-2"></i> app.py</h4>
+            <p>Flask routes for every page and action: add, edit, delete, filter, search, sort, export, budget and reports.</p>
+        </div>
+        <div>
+            <h4><i data-lucide="braces"></i> expense_manager.py</h4>
+            <p>All nine required CSV functions, validation helpers, budget settings, atomic rewrites and dashboard statistics.</p>
+        </div>
+        <div>
+            <h4><i data-lucide="chart-no-axes-column-increasing"></i> analytics.py</h4>
+            <p>Aggregation with dictionaries, loops and <code>collections.defaultdict</code> / <code>Counter</code> for category and monthly insights.</p>
+        </div>
+        <div>
+            <h4><i data-lucide="list-tree"></i> Concepts Used</h4>
+            <p>Variables, functions, conditionals, for &amp; while loops, lists, dictionaries, exceptions, date handling and file I/O.</p>
+        </div>
+    </div>
+</section>
+
+<section class="glass-card about-detail">
+    <div class="card-head">
+        <div>
+            <h3><i data-lucide="table-2"></i> CSV Schema</h3>
+            <p>expenses.csv columns</p>
+        </div>
+    </div>
+    <div class="code-block">expense_id,title,amount,category,date,payment_method,description
+EXP0001,Lunch at cafe,180.00,Food,2026-12-17,UPI,Team lunch</div>
+</section>
+
+{% endblock %}

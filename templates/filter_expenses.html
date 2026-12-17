@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Filter Expenses{% endblock %}
+{% block page_title %}Filter Expenses{% endblock %}
+{% block page_subtitle %}Narrow down transactions using precise criteria{% endblock %}
+
+{% block content %}
+
+<div class="filter-layout">
+
+    <!-- ===== FILTER FORM ===== -->
+    <section class="glass-card filter-form-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="sliders-horizontal"></i> Filter Criteria</h3>
+                <p>Combine any filters to find exactly what you need</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('filter_expenses') }}">
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label class="field-label" for="search">Search Keyword</label>
+                    <div class="input-wrap"><i data-lucide="search"></i>
+                        <input class="field-input" type="text" name="search" id="search"
+                               placeholder="Search title or description"
+                               value="{{ filters.search or '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="category">Category</label>
+                    <div class="input-wrap"><i data-lucide="tag"></i>
+                        <select class="field-input" name="category" id="category">
+                            <option value="">All categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="payment_method">Payment Method</label>
+                    <div class="input-wrap"><i data-lucide="credit-card"></i>
+                        <select class="field-input" name="payment_method" id="payment_method">
+                            <option value="">All methods</option>
+                            {% for method in payment_methods %}
+                            <option value="{{ method }}" {% if filters.payment_method == method %}selected{% endif %}>{{ method }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="start_date">Start Date</label>
+                    <div class="input-wrap"><i data-lucide="calendar-days"></i>
+                        <input class="field-input" type="date" name="start_date" id="start_date" value="{{ filters.start_date or '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="end_date">End Date</label>
+                    <div class="input-wrap"><i data-lucide="calendar-days"></i>
+                        <input class="field-input" type="date" name="end_date" id="end_date" value="{{ filters.end_date or '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="min_amount">Minimum Amount (₹)</label>
+                    <div class="input-wrap"><i data-lucide="arrow-down-right"></i>
+                        <input class="field-input" type="number" name="min_amount" id="min_amount"
+                               min="0" step="0.01" placeholder="0.00" value="{{ filters.min_amount or '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="max_amount">Maximum Amount (₹)</label>
+                    <div class="input-wrap"><i data-lucide="arrow-up-right"></i>
+                        <input class="field-input" type="number" name="max_amount" id="max_amount"
+                               min="0" step="0.01" placeholder="Any" value="{{ filters.max_amount or '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('filter_expenses') }}" class="btn btn-outline"><i data-lucide="rotate-ccw"></i> Reset Filters</a>
+                <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="filter"></i> Apply Filters</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ===== RESULTS PANEL ===== -->
+    <section class="glass-card filter-results-card">
+        {% if results is not none %}
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="list-filter"></i> Filter Results</h3>
+                <p>{{ results|length }} matching expense{{ '' if results|length == 1 else 's' }}</p>
+            </div>
+            <span class="pill pill-purple">₹{{ "{:,.2f}".format(filtered_total) }}</span>
+        </div>
+
+        {% if results %}
+        <div class="result-summary">
+            <div><span>Matching Records</span><strong>{{ results|length }}</strong></div>
+            <div><span>Filtered Total</span><strong class="text-gradient">₹{{ "{:,.2f}".format(filtered_total) }}</strong></div>
+            <div><span>Average</span><strong>₹{{ "{:,.2f}".format(filtered_total / results|length) }}</strong></div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Title</th><th>Category</th><th>Amount</th><th>Date</th><th>Payment</th></tr>
+                </thead>
+                <tbody>
+                    {% for e in results %}
+                    <tr>
+                        <td>
+                            <div class="cell-title">
+                                <span class="cat-icon" style="--cat-color: {{ e.color }}">{{ e.icon }}</span>
+                                <strong>{{ e.title }}</strong>
+                            </div>
+                        </td>
+                        <td><span class="cat-badge" style="--cat-color: {{ e.color }}">{{ e.category }}</span></td>
+                        <td class="amount-cell">₹{{ "{:,.2f}".format(e.amount_value) }}</td>
+                        <td class="muted-cell">{{ e.date }}</td>
+                        <td><span class="method-badge">{{ e.payment_method }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-illustration"><i data-lucide="search-x"></i></div>
+            <h4>No matching expenses</h4>
+            <p>Try adjusting your filters — widening the date range or amount limits often helps.</p>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="filter-welcome">
+            <div class="empty-illustration large"><i data-lucide="funnel"></i></div>
+            <h4>Ready to filter</h4>
+            <p>Fill in any combination of criteria on the left and click <strong>Apply Filters</strong>. All calculations run on the real CSV data using Python.</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+{% endblock %}

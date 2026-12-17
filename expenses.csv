@@ -1,0 +1,19 @@
+expense_id,title,amount,category,date,payment_method,description
+EXP0001,Weekly Groceries,2450.00,Food,2026-12-02,UPI,Fruits vegetables and daily essentials
+EXP0002,Monthly Bus Pass,1200.00,Transportation,2026-12-03,Cash,Local travel pass
+EXP0003,Internet Bill,899.00,Bills and Utilities,2026-12-05,Debit Card,Home broadband
+EXP0004,Team Dinner,1850.00,Food,2026-12-07,Credit Card,Dinner with colleagues
+EXP0005,Online Course,4999.00,Education,2026-12-09,UPI,Python advanced certification
+EXP0006,Movie Night,760.00,Entertainment,2026-12-11,UPI,Tickets and snacks
+EXP0007,New Running Shoes,3299.00,Shopping,2026-12-13,Debit Card,Sports store
+EXP0008,Pharmacy,540.00,Healthcare,2026-12-15,Cash, medicines and vitamins
+EXP0009,Cab to Airport,980.00,Travel,2026-12-16,UPI,Airport drop
+EXP0010,College Canteen,180.00,Food,2026-12-17,Cash,Lunch
+EXP0011,Electricity Bill,1740.00,Bills and Utilities,2026-11-04,Bank Transfer,November electricity
+EXP0012,Weekend Trip,6400.00,Travel,2026-11-12,Credit Card,Two day getaway
+EXP0013,Textbooks,2150.00,Education,2026-11-18,Debit Card,Semester books
+EXP0014,Streaming Subscription,649.00,Entertainment,2026-11-22,UPI,Monthly plan
+EXP0015,Gym Membership,2500.00,Healthcare,2026-10-06,Bank Transfer,Quarterly membership
+EXP0016,Office Lunch,320.00,Food,2026-10-14,UPI,Lunch
+EXP0017,Desktop Monitor,8900.00,Shopping,2026-10-20,Credit Card,Work setup upgrade
+EXP0018,lunch at cafe,5000.00,Food,2026-12-17,UPI,

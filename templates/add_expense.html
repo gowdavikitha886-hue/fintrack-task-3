@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit Expense" if editing else "Add Expense" }}{% endblock %}
+{% block page_title %}{{ "Edit Expense" if editing else "Add a New Expense" }}{% endblock %}
+{% block page_subtitle %}{{ "Update the details of this transaction" if editing else "Record a transaction and save it permanently to your CSV file" }}{% endblock %}
+
+{% block content %}
+
+<div class="form-layout">
+    <!-- ===== FORM CARD ===== -->
+    <section class="glass-card form-card">
+        <div class="card-head">
+            <div>
+                <h3><i data-lucide="{{ 'pencil-line' if editing else 'badge-plus' }}"></i> {{ "Edit Expense Details" if editing else "Expense Details" }}</h3>
+                <p>All fields marked with * are required</p>
+            </div>
+            {% if editing %}
+            <span class="pill pill-blue">{{ expense_id }}</span>
+            {% endif %}
+        </div>
+
+        <form id="expenseForm" method="POST" action="{{ url_for('edit_expense', expense_id=expense_id) if editing else url_for('add_expense') }}" novalidate>
+            <div class="form-grid">
+
+                <div class="form-group full-width">
+                    <label class="field-label" for="title">Expense Title *</label>
+                    <div class="input-wrap">
+                        <i data-lucide="type"></i>
+                        <input class="field-input" type="text" id="title" name="title"
+                               placeholder="e.g. Lunch at cafe" maxlength="100"
+                               value="{{ form.title or '' }}" required>
+                    </div>
+                    <span class="field-error" id="title-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="amount">Amount (₹) *</label>
+                    <div class="input-wrap">
+                        <i data-lucide="indian-rupee"></i>
+                        <input class="field-input" type="number" id="amount" name="amount"
+                               placeholder="0.00" min="0.01" step="0.01"
+                               value="{{ form.amount or '' }}" required>
+                    </div>
+                    <span class="field-error" id="amount-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="date">Date *</label>
+                    <div class="input-wrap">
+                        <i data-lucide="calendar-days"></i>
+                        <input class="field-input" type="date" id="date" name="date"
+                               value="{{ form.date or '' }}" required>
+                    </div>
+                    <span class="field-error" id="date-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="category">Category *</label>
+                    <div class="input-wrap">
+                        <i data-lucide="tag"></i>
+                        <select class="field-input" id="category" name="category" required>
+                            <option value="">Select a category</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if form.category == cat %}selected{% endif %}>{{ category_icons[cat] }} {{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <span class="field-error" id="category-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="field-label" for="payment_method">Payment Method *</label>
+                    <div class="input-wrap">
+                        <i data-lucide="credit-card"></i>
+                        <select class="field-input" id="payment_method" name="payment_method" required>
+                            <option value="">Select payment method</option>
+                            {% for method in payment_methods %}
+                            <option value="{{ method }}" {% if form.payment_method == method %}selected{% endif %}>{{ method }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <span class="field-error" id="payment_method-error"></span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="field-label" for="description">Description <span class="optional">(optional)</span></label>
+                    <div class="input-wrap textarea-wrap">
+                        <i data-lucide="align-left"></i>
+                        <textarea class="field-input" id="description" name="description"
+                                  rows="4" maxlength="500" placeholder="Add any extra notes about this expense...">{{ form.description or '' }}</textarea>
+                    </div>
+                    <span class="field-char-count"><span id="descCount">{{ (form.description or '')|length }}</span>/500</span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('all_expenses') if editing else url_for('index') }}" class="btn btn-ghost">
+                    <i data-lucide="arrow-left"></i> Cancel
+                </a>
+                <button type="reset" class="btn btn-outline"><i data-lucide="rotate-ccw"></i> Reset</button>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i data-lucide="{{ 'save' if editing else 'plus-circle' }}"></i>
+                    {{ "Save Changes" if editing else "Add Expense" }}
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ===== SIDE HELPERS ===== -->
+    <aside class="form-side">
+        <div class="glass-card side-card">
+            <div class="side-card-icon gradient-purple"><i data-lucide="shield-check"></i></div>
+            <h4>Validation Built In</h4>
+            <p>Your data is checked before it is written. Invalid amounts, empty fields and wrong dates are rejected automatically.</p>
+            <ul class="check-list">
+                <li><i data-lucide="check"></i> Positive amounts only</li>
+                <li><i data-lucide="check"></i> Valid calendar dates</li>
+                <li><i data-lucide="check"></i> Approved categories</li>
+            </ul>
+        </div>
+
+        <div class="glass-card side-card">
+            <div class="side-card-icon gradient-cyan"><i data-lucide="database"></i></div>
+            <h4>Persistent CSV Storage</h4>
+            <p>Every expense is appended to <code>expenses.csv</code> using Python's built-in <code>csv</code> module. Your records survive restarts.</p>
+        </div>
+
+        <div class="glass-card side-card tip-card">
+            <div class="side-card-icon gradient-amber"><i data-lucide="lightbulb"></i></div>
+            <h4>Quick Tip</h4>
+            <p>Use descriptive titles so you can easily search and filter transactions later.</p>
+        </div>
+    </aside>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Client-side validation complements the strict Python validation.
+        const form = document.getElementById("expenseForm");
+        const desc = document.getElementById("description");
+        const descCount = document.getElementById("descCount");
+
+        desc.addEventListener("input", function () {
+            descCount.textContent = desc.value.length;
+        });
+
+        form.addEventListener("submit", function (e) {
+            clearFieldErrors();
+            let ok = true;
+
+            const title = document.getElementById("title").value.trim();
+            const amount = document.getElementById("amount").value;
+            const dateVal = document.getElementById("date").value;
+            const category = document.getElementById("category").value;
+            const method = document.getElementById("payment_method").value;
+
+            if (!title) { showFieldError("title", "Please enter an expense title."); ok = false; }
+            if (!amount || parseFloat(amount) <= 0) { showFieldError("amount", "Enter an amount greater than zero."); ok = false; }
+            if (!dateVal) { showFieldError("date", "Please choose a date."); ok = false; }
+            else if (new Date(dateVal) > new Date()) { showFieldError("date", "Date cannot be in the future."); ok = false; }
+            if (!category) { showFieldError("category", "Please select a category."); ok = false; }
+            if (!method) { showFieldError("payment_method", "Please select a payment method."); ok = false; }
+
+            if (!ok) e.preventDefault();
+        });
+    });
+</script>
+{% endblock %}
